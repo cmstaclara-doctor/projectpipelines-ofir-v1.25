@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProjectPipelines-OFIR v1.25 by Doc Kalodski</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;padding:0;background:#0f1419;color:#fff;font-family:system-ui;overflow:hidden;height:100vh}
+.screen{position:fixed;inset:0;display:none;justify-content:center;align-items:center;z-index:100}
+.screen.active{display:flex}
+#login-screen{background:#0f1419}
+.login-box{background:#1a1f26;border-radius:8px;padding:2rem;width:100%;max-width:340px;border:1px solid #2a2f36}
+.login-title{font-size:18px;font-weight:700;color:#0F6E56;margin-bottom:0.5rem;text-align:center}
+.login-sub{font-size:12px;color:#888;text-align:center;margin-bottom:2rem}
+.login-field{margin-bottom:1rem}
+.login-label{font-size:10px;color:#888;text-transform:uppercase;font-weight:600;display:block;margin-bottom:6px}
+.login-input{width:100%;background:#242b32;border:1px solid #2a2f36;color:#fff;padding:8px 12px;border-radius:4px;font-size:12px}
+.login-input:focus{outline:none;border-color:#0F6E56}
+.login-btn{width:100%;padding:10px;background:#0F6E56;border:none;color:#fff;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;margin-top:1rem}
+.login-btn:hover{background:#0d5a4a}
+.login-err{color:#e53935;font-size:10px;margin-top:0.5rem}
+.header{background:linear-gradient(135deg,#0C447C,#0F6E56);padding:1rem;text-align:center;display:flex;justify-content:space-between;align-items:center}
+.header-left{text-align:left;flex:1}
+.header h1{margin:0;font-size:20px}
+.header p{margin:0.25rem 0 0;font-size:12px;opacity:0.9}
+.header-right{display:flex;gap:8px;align-items:center}
+.user-info{font-size:11px;color:#ccc}
+.logout-btn{padding:6px 12px;background:rgba(229,57,53,0.2);border:1px solid #e53935;color:#e53935;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600}
+.tabs{display:flex;gap:4px;background:#1a1f26;padding:0.5rem;border-bottom:1px solid #2a2f36;flex-wrap:wrap}
+.tab-btn{padding:8px 12px;background:#242b32;border:none;color:#888;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600}
+.tab-btn.active{background:#0F6E56;color:#fff}
+.content{display:flex;flex:1;overflow:hidden}
+.tab{display:none;width:100%;overflow-y:auto;padding:1rem;flex-direction:column}
+.tab.active{display:flex}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:1rem}
+.card{background:#1a1f26;padding:1rem;border-radius:6px;border-left:4px solid #0F6E56;text-align:center}
+.big{font-size:24px;font-weight:700;color:#0F6E56;margin-bottom:0.5rem}
+.small{font-size:10px;color:#888;text-transform:uppercase}
+.box{background:#1a1f26;border-radius:6px;padding:1rem;border-left:4px solid;margin-bottom:1rem}
+.box-h{font-size:12px;font-weight:600;margin-bottom:0.75rem;color:#fff}
+.item{font-size:10px;color:#ccc;margin-bottom:0.5rem;padding:0.5rem;background:#242b32;border-radius:4px;display:flex;justify-content:space-between}
+.item strong{color:#0F6E56}
+.item-r{font-size:9px;color:#888}
+.proj{background:#1a1f26;padding:0.75rem;border-radius:6px;border-left:4px solid #0C447C;margin-bottom:8px;cursor:pointer}
+.proj:active{background:#242b32;border-left-color:#0F6E56}
+.proj-h{font-size:11px;font-weight:600;color:#fff;margin-bottom:0.3rem}
+.proj-m{font-size:9px;color:#888}
+.detail{background:#1a1f26;border-radius:6px;border-left:4px solid #0F6E56;padding:1rem;margin-top:1rem;display:none}
+.detail.show{display:block}
+.detail-h{display:flex;justify-content:space-between;margin-bottom:0.75rem;border-bottom:1px solid #2a2f36;padding-bottom:0.5rem}
+.detail-n{font-size:13px;font-weight:700;color:#0F6E56}
+.close{background:none;border:none;color:#888;cursor:pointer;font-size:18px}
+.detail-m{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;font-size:10px}
+.detail-l{color:#0F6E56;font-weight:600;font-size:9px;text-transform:uppercase;margin-bottom:0.15rem}
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;font-size:9px}
+.step{background:#242b32;padding:0.5rem;border-radius:4px}
+.step-t{color:#0F6E56;font-weight:600;font-size:8px;text-transform:uppercase;margin-bottom:0.4rem}
+.step-i{color:#ccc;margin-bottom:0.3rem;padding-left:10px;position:relative}
+.step-i::before{content:'●';position:absolute;left:0;color:#0F6E56;font-size:5px}
+.step-i.p::before{color:#BA7517}
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{padding:8px;text-align:left;font-weight:600;color:#0F6E56;background:#242b32;border-bottom:2px solid #2a2f36}
+td{padding:8px;border-bottom:1px solid #2a2f36;color:#ccc;cursor:pointer}
+tr:active{background:#1a1f26}
+.tag{background:#0C447C;color:#fff;padding:2px 6px;border-radius:3px;font-size:8px;font-weight:600}
+.wrapper{display:flex;flex-direction:column;height:100vh}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="screen active">
+  <div class="login-box">
+    <div class="login-title">ProjectPipelines-OFIR v1.25</div>
+    <div class="login-sub">by Doc Kalodski</div>
+    <div class="login-field">
+      <label class="login-label">Passkey</label>
+      <input type="password" id="passkey-input" class="login-input" placeholder="Enter passkey">
+    </div>
+    <button class="login-btn" onclick="submitLogin()">Login</button>
+    <div id="login-error" class="login-err"></div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen" class="screen">
+<div class="wrapper">
+<div class="header">
+  <div class="header-left">
+    <h1>ProjectPipelines-OFIR v1.25</h1>
+    <p>by Doc Kalodski</p>
+  </div>
+  <div class="header-right">
+    <div class="user-info" id="user-badge">Loading...</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+</div>
+<div class="tabs">
+<button class="tab-btn active" onclick="show('overview')">📊 Overview</button>
+<button class="tab-btn" onclick="show('projects')">📋 Projects</button>
+<button class="tab-btn" onclick="show('table')">📈 Table</button>
+</div>
+<div class="content">
+
+<!-- OVERVIEW -->
+<div id="overview" class="tab active">
+<div class="grid" id="overview-kpi"></div>
+<h3 style="color:#0F6E56;font-size:12px;margin-bottom:0.75rem">TOP PRIORITIES</h3>
+<div id="overview-priorities"></div>
+</div>
+
+<!-- PROJECTS -->
+<div id="projects" class="tab">
+<div id="projects-list"></div>
+<div id="detail" class="detail">
+<div class="detail-h"><div class="detail-n" id="dn">Project</div><button class="close" onclick="close_detail()">✕</button></div>
+<div class="detail-m">
+<div><span class="detail-l">Status</span><div id="ds">-</div></div>
+<div><span class="detail-l">Revenue</span><div id="dr">-</div></div>
+<div><span class="detail-l">Owner</span><div id="do">-</div></div>
+<div><span class="detail-l">Probability</span><div id="dp">-</div></div>
+</div>
+<div class="steps">
+<div class="step"><div class="step-t">✓ Done</div><div id="dd"></div></div>
+<div class="step"><div class="step-t">⊙ Current</div><div id="dc"></div></div>
+<div class="step"><div class="step-t">○ Next</div><div id="dn2"></div></div>
+</div>
+</div>
+</div>
+
+<!-- TABLE -->
+<div id="table" class="tab">
+<table>
+<tr><th>Project</th><th>Status</th><th>Revenue</th><th>Prob</th></tr>
+<tbody id="table-body"></tbody>
+</table>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const SB_URL='https://psudkrlyxulfakqbdblt.supabase.co';
+const SB_KEY='sb_publishable_19FOB3kHlHm9Y_BcqIKMiA_oOLO8dvp';
+let sb=null;
+let data=[];
+let curUser=null;
+
+function hashSHA(str){const enc=new TextEncoder();const data_=enc.encode(str);return crypto.subtle.digest('SHA-256',data_).then(h=>Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''))}
+
+async function submitLogin(){
+  const pk=document.getElementById('passkey-input').value;
+  if(!pk){document.getElementById('login-error').textContent='Enter passkey';return}
+  const hash=await hashSHA(pk);
+  try{
+    const {data:u,error:e}=await sb.from('pp_users').select('*').eq('passkey_hash',hash).single();
+    if(e||!u){document.getElementById('login-error').textContent='Invalid passkey';return}
+    curUser=u;
+    localStorage.setItem('pp_user',JSON.stringify(curUser));
+    showApp();
+  }catch(err){
+    document.getElementById('login-error').textContent='Error: '+err.message;
+  }
+}
+
+function logout(){
+  curUser=null;
+  localStorage.removeItem('pp_user');
+  document.getElementById('login-screen').classList.add('active');
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('passkey-input').value='';
+  document.getElementById('login-error').textContent='';
+}
+
+async function showApp(){
+  document.getElementById('login-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+  document.getElementById('user-badge').textContent=curUser.display_name;
+  await loadProjects();
+  renderAll();
+}
+
+async function loadProjects(){
+  try{
+    const {data:p,error:e}=await sb.from('pp_projects').select('*');
+    if(e){
+      console.error('Load error:',e);
+      const cached=localStorage.getItem('pp_cache');
+      data=cached?JSON.parse(cached):[];
+    }else{
+      data=p||[];
+      localStorage.setItem('pp_cache',JSON.stringify(data));
+    }
+  }catch(err){
+    console.error(err);
+    const cached=localStorage.getItem('pp_cache');
+    data=cached?JSON.parse(cached):[];
+  }
+}
+
+function renderAll(){
+  renderOverview();
+  renderProjects();
+  renderTable();
+}
+
+function renderOverview(){
+  const kpiHtml=`
+    <div class="card"><div class="big">${data.length}</div><div class="small">Total</div></div>
+    <div class="card"><div class="big">₱237M+</div><div class="small">Revenue</div></div>
+    <div class="card"><div class="big">${data.filter(p=>p.stage==='In Progress').length}</div><div class="small">In Progress</div></div>
+    <div class="card"><div class="big">${data.filter(p=>p.stage==='Bid').length}</div><div class="small">Bid</div></div>
+    <div class="card"><div class="big">${data.filter(p=>p.stage==='Waiting').length}</div><div class="small">Waiting</div></div>
+    <div class="card"><div class="big">$2.5M</div><div class="small">Financing</div></div>
+  `;
+  document.getElementById('overview-kpi').innerHTML=kpiHtml;
+
+  const mustWin=data.filter(p=>p.probability_rating===5);
+  const highVal=data.filter(p=>p.probability_rating===4);
+  const monitor=data.filter(p=>p.probability_rating<=3);
+
+  let priHtml=`<div class="box" style="border-left-color:#0F6E56"><div class="box-h">🚀 MUST WIN (★★★★★)</div>`;
+  priHtml+=mustWin.length?mustWin.map(p=>`<div class="item"><div><strong>${p.project_name}</strong> | ${p.contract_value||'TBD'} | ${p.stage}</div><div class="item-r">${p.owner||'-'}</div></div>`).join(''):' <div class="item">—</div>';
+  priHtml+=`</div>`;
+
+  priHtml+=`<div class="box" style="border-left-color:#4CAF50"><div class="box-h">💰 HIGH VALUE (★★★★☆)</div>`;
+  priHtml+=highVal.length?highVal.map(p=>`<div class="item"><div><strong>${p.project_name}</strong> | ${p.contract_value||'TBD'} | ${p.stage}</div><div class="item-r">${p.owner||'-'}</div></div>`).join(''):' <div class="item">—</div>';
+  priHtml+=`</div>`;
+
+  priHtml+=`<div class="box" style="border-left-color:#BA7517"><div class="box-h">⚠️ MONITOR (★★★☆☆+)</div>`;
+  priHtml+=monitor.length?monitor.map(p=>`<div class="item"><div><strong>${p.project_name}</strong> | ${p.contract_value||'TBD'} | ${p.stage}</div><div class="item-r">${p.owner||'-'}</div></div>`).join(''):' <div class="item">—</div>';
+  priHtml+=`</div>`;
+
+  document.getElementById('overview-priorities').innerHTML=priHtml;
+}
+
+function renderProjects(){
+  const projHtml=data.map((p,i)=>`<div class="proj" onclick="detail(${i})"><div class="proj-h">${p.project_name}</div><div class="proj-m">${p.stage} | ${p.contract_value||'TBD'} | ${'★'.repeat(p.probability_rating||0)}${'☆'.repeat(5-(p.probability_rating||0))}</div></div>`).join('');
+  document.getElementById('projects-list').innerHTML=projHtml;
+}
+
+function renderTable(){
+  const tableHtml=data.map((p,i)=>`<tr onclick="gotoDetail(${i})"><td><b>${p.project_name}</b></td><td><span class="tag">${p.stage}</span></td><td>${p.contract_value||'TBD'}</td><td>${'★'.repeat(p.probability_rating||0)}${'☆'.repeat(5-(p.probability_rating||0))}</td></tr>`).join('');
+  document.getElementById('table-body').innerHTML=tableHtml;
+}
+
+function detail(i){
+  const p=data[i];
+  document.getElementById('dn').textContent=p.project_name;
+  document.getElementById('ds').textContent=p.stage;
+  document.getElementById('dr').textContent=p.contract_value||'TBD';
+  document.getElementById('do').textContent=p.owner||'-';
+  document.getElementById('dp').textContent='★'.repeat(p.probability_rating||0)+'☆'.repeat(5-(p.probability_rating||0));
+  const steps=p.current_step?p.current_step.split(','):[];
+  document.getElementById('dd').innerHTML=steps.map(s=>`<div class="step-i">${s.trim()}</div>`).join('');
+  document.getElementById('dc').innerHTML='<div class="step-i">In Progress</div>';
+  document.getElementById('dn2').innerHTML='<div class="step-i p">Next Steps TBD</div>';
+  document.getElementById('detail').classList.add('show');
+}
+
+function close_detail(){document.getElementById('detail').classList.remove('show')}
+function gotoDetail(i){show('projects');detail(i)}
+function show(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));document.getElementById(t).classList.add('active');event.target.classList.add('active')}
+
+async function init(){
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  const cached=localStorage.getItem('pp_user');
+  if(cached){
+    curUser=JSON.parse(cached);
+    showApp();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
